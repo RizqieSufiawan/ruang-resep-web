@@ -191,3 +191,37 @@ export function toCreatePayload(input: RecipeFormInput) {
     steps: splitLines(input.steps),
   }
 }
+
+// Bentuk draf yang dikembalikan POST /ai/parse-recipe (sudah dinormalisasi backend).
+export interface RecipeDraft {
+  name: string
+  category: string
+  description: string
+  duration: number | null
+  servings: number | null
+  difficulty: string
+  ingredients: string[]
+  steps: string[]
+  warnings: string[]
+}
+
+/**
+ * Kontrak draftToFormInput
+ * - Mengubah draf AI menjadi isi form (semua string), tanpa menyimpan apa pun.
+ * - Bahan dan langkah digabung satu per baris.
+ * - Angka null menjadi string kosong supaya pengguna mengisinya sendiri.
+ * - Penulis dan URL gambar tidak diisi AI: nilai yang sudah ada di form dipertahankan.
+ */
+export function draftToFormInput(draft: RecipeDraft, current: RecipeFormInput): RecipeFormInput {
+  return {
+    ...current,
+    name: draft.name,
+    category: draft.category,
+    description: draft.description,
+    duration: draft.duration === null ? '' : String(draft.duration),
+    servings: draft.servings === null ? '' : String(draft.servings),
+    difficulty: draft.difficulty,
+    ingredients: draft.ingredients.join('\n'),
+    steps: draft.steps.join('\n'),
+  }
+}

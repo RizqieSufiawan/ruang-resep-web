@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  draftToFormInput,
   filterRecipes,
   formatDuration,
   thumbnailUrl,
@@ -263,5 +264,60 @@ describe('thumbnailUrl', () => {
 
     // Assert
     expect(result).toBeNull()
+  })
+})
+
+// ---------- draftToFormInput ----------
+
+describe('draftToFormInput', () => {
+  const draft = {
+    name: 'Soto Ayam',
+    category: 'Makanan',
+    description: 'Soto kuning.',
+    duration: 60,
+    servings: 4,
+    difficulty: 'Sedang',
+    ingredients: ['ayam', 'kunyit'],
+    steps: ['Rebus ayam.', 'Masukkan bumbu.'],
+    warnings: [],
+  }
+
+  it('mengisi form dari draf AI (happy path)', () => {
+    // Arrange
+    const current = makeForm({ name: '', author: 'Rizqie' })
+
+    // Act
+    const form = draftToFormInput(draft, current)
+
+    // Assert
+    expect(form.name).toBe('Soto Ayam')
+    expect(form.duration).toBe('60')
+    expect(form.ingredients).toBe('ayam\nkunyit')
+    expect(form.steps).toBe('Rebus ayam.\nMasukkan bumbu.')
+  })
+
+  it('mempertahankan penulis dan gambar yang sudah diisi pengguna', () => {
+    // Arrange
+    const current = makeForm({ author: 'Rizqie', image: 'https://contoh.com/a.jpg' })
+
+    // Act
+    const form = draftToFormInput(draft, current)
+
+    // Assert
+    expect(form.author).toBe('Rizqie')
+    expect(form.image).toBe('https://contoh.com/a.jpg')
+  })
+
+  it('mengubah angka null menjadi string kosong supaya form tidak lolos validasi', () => {
+    // Arrange
+    const kosong = { ...draft, duration: null, servings: null }
+
+    // Act
+    const form = draftToFormInput(kosong, makeForm())
+
+    // Assert
+    expect(form.duration).toBe('')
+    expect(form.servings).toBe('')
+    expect(validateRecipeForm(form).duration).toBeDefined()
   })
 })
